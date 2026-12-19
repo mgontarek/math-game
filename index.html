@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Matematyczna Wyprawa</title>
+<style>
+  :root { --bg:#1e2a5a; --card:#fff; --accent:#ff9f1c; --good:#2ec4b6; --bad:#e63946; --ink:#1d2340; }
+  * { box-sizing: border-box; }
+  body { margin:0; min-height:100vh; font-family:"Trebuchet MS",system-ui,sans-serif;
+         background:linear-gradient(160deg,#1e2a5a,#4a3a8f); color:var(--ink);
+         display:flex; align-items:center; justify-content:center; padding:12px; }
+  .card { background:var(--card); border-radius:24px; padding:24px; width:100%; max-width:460px;
+          box-shadow:0 12px 40px rgba(0,0,0,.35); text-align:center; }
+  h1 { margin:0 0 4px; font-size:2rem; }
+  p.sub { margin:0 0 18px; color:#667; }
+  button { font:inherit; cursor:pointer; border:none; border-radius:16px; }
+  .menu button { display:block; width:100%; margin:10px 0; padding:16px; font-size:1.3rem; font-weight:bold;
+                 color:#fff; background:var(--accent); box-shadow:0 5px 0 #c77700; }
+  .menu button:active { transform:translateY(3px); box-shadow:0 2px 0 #c77700; }
+  .menu button.add{background:#2ec4b6;box-shadow:0 5px 0 #1b8e83}
+  .menu button.sub{background:#4895ef;box-shadow:0 5px 0 #2f6db5}
+  .menu button.mul{background:#b75cff;box-shadow:0 5px 0 #8038c0}
+  .menu button.mix{background:#ff6b6b;box-shadow:0 5px 0 #c24444}
+  .chips { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin:8px 0 16px; }
+  .chips button { padding:10px 16px; font-size:1.2rem; font-weight:bold; background:#eef0fb; color:var(--ink);
+                  box-shadow:0 3px 0 #c9cdea; }
+  .chips button.on { background:var(--good); color:#fff; box-shadow:0 3px 0 #1b8e83; }
+  .setup h2 { margin:10px 0 0; font-size:1.2rem; }
+  .setup .sub { margin:6px 0 0; }
+  .ach { display:flex; align-items:center; gap:12px; text-align:left; padding:10px 12px; margin:8px 0;
+         border-radius:14px; background:#fff3d6; border:2px solid var(--accent); }
+  .ach.locked { background:#eef0fb; border-color:#d5d8ee; filter:grayscale(1); opacity:.6; }
+  .ach .ic { font-size:2rem; }
+  .ach small { color:#667; display:block; }
+  .newach { margin:10px 0; font-weight:bold; }
+  .newach .ach { animation:pop .5s; }
+  @keyframes pop { 0%{transform:scale(.7)} 70%{transform:scale(1.06)} 100%{transform:scale(1)} }
+  #achList { max-height:60vh; overflow-y:auto; }
+  .menu button.trophy { background:#6c757d; box-shadow:0 5px 0 #495057; margin-top:20px; }
+  .hidden { display:none !important; }
+  .top { display:flex; justify-content:space-between; font-weight:bold; margin-bottom:8px; }
+  .bar { height:12px; background:#e6e8f5; border-radius:8px; overflow:hidden; margin-bottom:16px; }
+  .bar div { height:100%; width:0; background:var(--good); transition:width .3s; }
+  .question { font-size:3.2rem; font-weight:bold; margin:10px 0; }
+  .answer { font-size:2.6rem; min-height:68px; border:4px solid #d5d8ee; border-radius:16px; padding:6px;
+            margin-bottom:12px; transition:background .2s,border-color .2s; }
+  .answer.good { background:#d8f7f3; border-color:var(--good); }
+  .answer.bad  { background:#fde0e2; border-color:var(--bad); animation:shake .3s; }
+  @keyframes shake { 25%{transform:translateX(-8px)} 75%{transform:translateX(8px)} }
+  .msg { min-height:28px; font-size:1.2rem; font-weight:bold; margin-bottom:8px; }
+  .pad { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+  .pad button { padding:14px 0; font-size:1.6rem; font-weight:bold; background:#eef0fb; color:var(--ink);
+                box-shadow:0 4px 0 #c9cdea; }
+  .pad button:active { transform:translateY(2px); box-shadow:0 2px 0 #c9cdea; }
+  .pad .go { background:var(--good); color:#fff; box-shadow:0 4px 0 #1b8e83; }
+  .pad .del { background:#ffd6d9; box-shadow:0 4px 0 #e0a9ae; }
+  .big { font-size:4rem; margin:6px 0; }
+  .link { background:#4895ef; color:#fff; margin-top:16px; padding:12px 24px; font-size:1.15rem; font-weight:bold; box-shadow:0 4px 0 #2f6db5; }
+  .link:active { transform:translateY(2px); box-shadow:0 2px 0 #2f6db5; }
+  .again { padding:14px 28px; font-size:1.3rem; font-weight:bold; background:var(--accent); color:#fff;
+           box-shadow:0 5px 0 #c77700; margin:6px; }
+  .mistakes { text-align:left; font-size:1rem; margin:10px auto; max-width:280px; }
+</style>
+</head>
+<body>
+<div class="card">
+
+  <!-- MENU -->
+  <div id="menu" class="menu">
+    <h1>🚀 Matematyczna Wyprawa</h1>
+    <p class="sub">Wybierz misję! Liczby od 0 do 100.</p>
+    <button class="add" data-op="+">➕ Dodawanie</button>
+    <button class="sub" data-op="-">➖ Odejmowanie</button>
+    <button class="mul" data-op="×">✖️ Mnożenie</button>
+    <button class="mix" data-op="mix">🎲 Niespodzianka (mix)</button>
+    <button class="trophy" id="achBtn"></button>
+  </div>
+
+  <!-- SETUP -->
+  <div id="setup" class="hidden setup">
+    <h1 id="setupTitle"></h1>
+    <div id="rangeBox">
+      <h2>Do ilu liczymy?</h2>
+      <div class="chips" id="rangeChips"></div>
+    </div>
+    <div id="tableBox">
+      <h2>Mnożenie przez:</h2>
+      <div class="chips" id="tableChips"></div>
+    </div>
+    <p class="sub" id="best"></p>
+    <button class="again" id="go">▶ Start!</button><br>
+    <button class="link" id="back">← wróć do menu</button>
+  </div>
+
+  <!-- ACHIEVEMENTS -->
+  <div id="achs" class="hidden">
+    <h1>🏆 Osiągnięcia</h1>
+    <p class="sub" id="achCount"></p>
+    <div id="achList"></div>
+    <button class="link" id="achBack">← wróć do menu</button>
+  </div>
+
+  <!-- GAME -->
+  <div id="game" class="hidden">
+    <div class="top"><span id="progress"></span><span id="streak"></span><span id="score"></span></div>
+    <div class="bar"><div id="barfill"></div></div>
+    <div class="question" id="question"></div>
+    <div class="answer" id="answer"></div>
+    <div class="msg" id="msg"></div>
+    <div class="pad" id="pad"></div>
+    <button class="link" id="quit">← wróć do menu</button>
+  </div>
+
+  <!-- RESULT -->
+  <div id="result" class="hidden">
+    <div class="big" id="stars"></div>
+    <h1 id="rtitle"></h1>
+    <p class="sub" id="rtext"></p>
+    <div class="newach" id="newach"></div>
+    <div class="mistakes" id="mistakes"></div>
+    <button class="again" id="again">Zagraj jeszcze raz</button>
+    <button class="again" id="tomenu" style="background:#4895ef;box-shadow:0 5px 0 #2f6db5">Menu</button>
+  </div>
+</div>
+
+<script>
+const ROUNDS = 10;
+let gameMaxStreak = 0, mode, range = 100, tables = [], qs, idx, score, streak, typed, tries, locked, wrong;
+
+const $ = id => document.getElementById(id);
+const rnd = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
+const show = id => ["menu","setup","game","result","achs"].forEach(s => $(s).classList.toggle("hidden", s !== id));
+
+// Questions respect the chosen range (for + and -) and the chosen tables (for ×).
+function makeQuestion(op) {
+  if (op === "mix") op = ["+","-","×"][rnd(0,2)];
+  let a, b, ans;
+  if (op === "+") { a = rnd(0,range); b = rnd(0,range-a); ans = a+b; }
+  else if (op === "-") { a = rnd(0,range); b = rnd(0,a); ans = a-b; }
+  else {
+    a = tables[rnd(0,tables.length-1)]; b = rnd(0,10);
+    if (Math.random() < .5) [a,b] = [b,a];
+    ans = a*b;
+  }
+  return { text: `${a} ${op} ${b}`, ans, op };
+}
+
+function start() {
+  qs = []; idx = 0; score = 0; streak = 0; gameMaxStreak = 0; wrong = [];
+  const seen = new Set();
+  for (let tries = 0; qs.length < ROUNDS; tries++) {
+    const q = makeQuestion(mode);
+    if (!seen.has(q.text) || tries > 200) { seen.add(q.text); qs.push(q); }
+  }
+  show("game"); nextQ();
+}
+
+const NAMES = {"+":"➕ Dodawanie","-":"➖ Odejmowanie","×":"✖️ Mnożenie","mix":"🎲 Niespodzianka"};
+const RANGES = [10,20,30,50,100];
+
+function chip(box, label, on, fn) {
+  const b = document.createElement("button");
+  b.textContent = label; b.className = on ? "on" : ""; b.onclick = fn;
+  $(box).appendChild(b);
+}
+
+function renderSetup() {
+  $("rangeChips").innerHTML = ""; $("tableChips").innerHTML = "";
+  RANGES.forEach(r => chip("rangeChips", r, r === range, () => { range = r; renderSetup(); }));
+  const all = tables.length === 11;
+  chip("tableChips", "wszystkie", all, () => { tables = [0,1,2,3,4,5,6,7,8,9,10]; renderSetup(); });
+  for (let t = 1; t <= 10; t++) {
+    const on = !all && tables.includes(t);
+    chip("tableChips", t, on, () => {
+      if (all) tables = [t];
+      else if (tables.includes(t)) { if (tables.length > 1) tables = tables.filter(x => x !== t); }
+      else tables = [...tables, t];
+      renderSetup();
+    });
+  }
+  updateBest();
+}
+
+function openSetup(op) {
+  mode = op;
+  $("setupTitle").textContent = NAMES[op];
+  $("rangeBox").classList.toggle("hidden", op === "×");
+  $("tableBox").classList.toggle("hidden", op === "+" || op === "-");
+  if (!tables.length) tables = [0,1,2,3,4,5,6,7,8,9,10];
+  show("setup"); renderSetup();
+}
+
+function nextQ() {
+  if (idx >= ROUNDS) return finish();
+  typed = ""; tries = 0; locked = false;
+  $("question").textContent = qs[idx].text + " = ?";
+  $("progress").textContent = `Pytanie ${idx+1}/${ROUNDS}`;
+  $("score").textContent = `⭐ ${score}`;
+  $("streak").textContent = streak >= 2 ? `🔥 ${streak}` : "";
+  $("barfill").style.width = (idx / ROUNDS * 100) + "%";
+  $("msg").textContent = "";
+  renderAnswer();
+}
+
+function renderAnswer(cls) {
+  const el = $("answer");
+  el.textContent = typed || " ";
+  el.className = "answer" + (cls ? " " + cls : "");
+}
+
+function press(k) {
+  if (locked) return;
+  if (k === "del") typed = typed.slice(0,-1);
+  else if (k === "go") return submit();
+  else if (typed.length < 3) typed += k;
+  renderAnswer();
+}
+
+const praise = ["Świetnie!","Rewelacja!","Tak!","Super!","Brawo!","Ekstra!"];
+function submit() {
+  if (typed === "") return;
+  const q = qs[idx];
+  if (Number(typed) === q.ans) {
+    locked = true;
+    const pts = tries === 0 ? 10 : 5;
+    if (tries === 0) { streak++; gameMaxStreak = Math.max(gameMaxStreak, streak); } else streak = 0;
+    score += pts;
+    renderAnswer("good");
+    $("msg").textContent = "✅ " + praise[rnd(0,praise.length-1)] + (streak >= 3 ? " 🔥 Seria!" : "");
+    $("score").textContent = `⭐ ${score}`;
+    idx++; setTimeout(nextQ, 900);
+  } else {
+    tries++; streak = 0;
+    renderAnswer("bad");
+    if (tries >= 2) {  // show the answer after two misses and move on
+      locked = true; wrong.push(`${q.text} = ${q.ans}`);
+      $("msg").textContent = `Poprawna odpowiedź to ${q.ans}. Następnym razem się uda!`;
+      idx++; setTimeout(nextQ, 1800);
+    } else {
+      $("msg").textContent = "Prawie — spróbuj jeszcze raz! 💪";
+      setTimeout(() => { if (!locked) { typed = ""; renderAnswer(); } }, 700);
+    }
+  }
+}
+
+function finish() {
+  show("result");
+  const max = ROUNDS * 10, pct = score / max;
+  const n = pct >= .9 ? 3 : pct >= .6 ? 2 : pct >= .3 ? 1 : 0;
+  $("stars").textContent = "⭐".repeat(n) + "☆".repeat(3-n);
+  $("rtitle").textContent = n === 3 ? "Mistrz matematyki! 🏆" : n === 2 ? "Dobra robota! 🎉" : "Ćwicz dalej! 💪";
+  $("rtext").textContent = `Twój wynik: ${score} na ${max} punktów.`;
+  const key = bestKey(), old = Number(localStorage.getItem(key) || 0);
+  if (score > old) { localStorage.setItem(key, score); if (old) $("rtext").textContent += " 🎊 Nowy rekord!"; }
+  $("mistakes").innerHTML = wrong.length ? "<b>Zapamiętaj:</b><br>" + wrong.join("<br>") : "";
+  updateBest();
+  const fresh = recordGame();
+  $("newach").innerHTML = fresh.length ? "🎉 Nowe osiągnięcia!" + fresh.map(achHTML).join("") : "";
+  updateAchBtn();
+}
+
+function bestKey() {
+  const r = mode === "×" ? "" : range, t = mode === "+" || mode === "-" ? "" : [...tables].sort((x,y)=>x-y).join(",");
+  return `best_${mode}_${r}_${t}`;
+}
+function updateBest() {
+  $("best").textContent = "Twój rekord: " + (localStorage.getItem(bestKey()) || "–");
+}
+
+// ---------- Achievements (saved in localStorage) ----------
+const STATS_KEY = "mq_stats";
+const loadStats = () => Object.assign(
+  { games:0, correct:0, bestStreak:0, modes:{}, perfects:{}, dayStreak:0, lastDay:"", unlocked:{} },
+  JSON.parse(localStorage.getItem(STATS_KEY) || "{}"));
+const today = () => new Date().toLocaleDateString("sv");
+
+// ctx = this game: {mode, score, maxStreak, range, tables}
+const ACHS = [
+  { id:"first",  ic:"🎈", name:"Pierwszy krok",       desc:"Ukończ pierwszą grę.",                 ok:(st)=>st.games>=1 },
+  { id:"g10",    ic:"🎮", name:"Zapalony gracz",      desc:"Ukończ 10 gier.",                      ok:(st)=>st.games>=10 },
+  { id:"g50",    ic:"🕹️", name:"Weteran",             desc:"Ukończ 50 gier.",                      ok:(st)=>st.games>=50 },
+  { id:"c100",   ic:"💯", name:"Setka",               desc:"Odpowiedz poprawnie na 100 pytań.",    ok:(st)=>st.correct>=100 },
+  { id:"c500",   ic:"🧠", name:"Mózgowiec",           desc:"Odpowiedz poprawnie na 500 pytań.",    ok:(st)=>st.correct>=500 },
+  { id:"s5",     ic:"🔥", name:"Płomień",             desc:"5 dobrych odpowiedzi z rzędu (za pierwszym razem).",  ok:(st)=>st.bestStreak>=5 },
+  { id:"s10",    ic:"☄️", name:"Kometa",              desc:"10 dobrych odpowiedzi z rzędu w jednej grze.",        ok:(st)=>st.bestStreak>=10 },
+  { id:"perfect",ic:"🏆", name:"Perfekcyjnie!",       desc:"Zdobądź 100 punktów w jednej grze.",   ok:(st,c)=>c&&c.score===100 },
+  { id:"pAdd",   ic:"🟢", name:"Król dodawania",      desc:"Perfekcyjna gra w dodawaniu.",         ok:(st)=>st.perfects["+"] },
+  { id:"pSub",   ic:"🔵", name:"Król odejmowania",    desc:"Perfekcyjna gra w odejmowaniu.",       ok:(st)=>st.perfects["-"] },
+  { id:"pMul",   ic:"🟣", name:"Król mnożenia",       desc:"Perfekcyjna gra w mnożeniu.",          ok:(st)=>st.perfects["×"] },
+  { id:"big",    ic:"🏔️", name:"Do stu!",             desc:"Perfekcyjna gra w dodawaniu lub odejmowaniu do 100.", ok:(st,c)=>c&&c.score===100&&c.range===100&&(c.mode==="+"||c.mode==="-") },
+  { id:"table",  ic:"✖️", name:"Mistrz tabliczki",    desc:"Perfekcyjna gra z jedną tabliczką mnożenia.", ok:(st,c)=>c&&c.score===100&&c.mode==="×"&&c.tables.length===1 },
+  { id:"all",    ic:"🌈", name:"Wszechstronny",       desc:"Zagraj we wszystkie 4 rodzaje gry.",   ok:(st)=>["+","-","×","mix"].every(m=>st.modes[m]) },
+  { id:"d3",     ic:"📅", name:"Codzienny trening",   desc:"Graj 3 dni z rzędu.",                  ok:(st)=>st.dayStreak>=3 },
+  { id:"d7",     ic:"🗓️", name:"Tydzień z matematyką",desc:"Graj 7 dni z rzędu.",                  ok:(st)=>st.dayStreak>=7 },
+];
+
+function recordGame() {
+  const st = loadStats(), t = today();
+  st.games++;
+  st.correct += ROUNDS - wrong.length;
+  st.bestStreak = Math.max(st.bestStreak, gameMaxStreak);
+  st.modes[mode] = true;
+  if (score === ROUNDS * 10) st.perfects[mode] = true;
+  if (st.lastDay !== t) {
+    const gap = st.lastDay ? Math.round((new Date(t) - new Date(st.lastDay)) / 864e5) : 99;
+    st.dayStreak = gap === 1 ? st.dayStreak + 1 : 1;
+    st.lastDay = t;
+  }
+  const ctx = { mode, score, range, tables };
+  const fresh = ACHS.filter(a => !st.unlocked[a.id] && a.ok(st, ctx));
+  fresh.forEach(a => st.unlocked[a.id] = t);
+  localStorage.setItem(STATS_KEY, JSON.stringify(st));
+  return fresh;
+}
+
+const achHTML = (a, date) => `<div class="ach${date === null ? " locked" : ""}"><span class="ic">${a.ic}</span>
+  <span><b>${a.name}</b><small>${a.desc}${date ? " · " + date : ""}</small></span></div>`;
+
+function updateAchBtn() {
+  const n = Object.keys(loadStats().unlocked).length;
+  $("achBtn").textContent = `🏆 Osiągnięcia (${n}/${ACHS.length})`;
+}
+
+function openAchs() {
+  const st = loadStats();
+  $("achCount").textContent = `Odblokowane: ${Object.keys(st.unlocked).length} z ${ACHS.length}`;
+  $("achList").innerHTML = ACHS.map(a => achHTML(a, st.unlocked[a.id] || null)).join("");
+  show("achs");
+}
+
+// Build keypad
+["1","2","3","4","5","6","7","8","9","del","0","go"].forEach(k => {
+  const b = document.createElement("button");
+  b.textContent = k === "del" ? "⌫" : k === "go" ? "✔" : k;
+  if (k === "del" || k === "go") b.className = k;
+  b.onclick = () => press(k);
+  $("pad").appendChild(b);
+});
+
+document.querySelectorAll("#menu button[data-op]").forEach(b => b.onclick = () => openSetup(b.dataset.op));
+$("achBtn").onclick = openAchs;
+$("achBack").onclick = () => show("menu");
+updateAchBtn();
+$("go").onclick = start;
+$("back").onclick = () => show("menu");
+$("again").onclick = start;
+$("tomenu").onclick = $("quit").onclick = () => { locked = true; show("menu"); };
+document.addEventListener("keydown", e => {
+  if ($("game").classList.contains("hidden")) return;
+  if (/^[0-9]$/.test(e.key)) press(e.key);
+  else if (e.key === "Backspace") press("del");
+  else if (e.key === "Enter") press("go");
+});
+</script>
+</body>
+</html>
