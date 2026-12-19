@@ -15,7 +15,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Single-page app that switches between "screens" (`menu`, `setup`, `game`, `result`, `achs`) by toggling the `.hidden` class via `show(id)`. A new screen must be added to the id list in `show()`.
 
-Flow: menu → `openSetup(op)` (choose range for `+`/`-`, times tables for `×`/`÷`; `mix` uses both and includes all four operations) → `start()` → `nextQ()`/`submit()` loop → `finish()` → result.
+Flow: menu → `openSetup(op)` (choose range for `+`/`-`, times tables for `×`/`÷`; `mix` lets the player toggle which of the four operations to include via `mixOps`, at least one stays on; the range/tables rows show only when an enabled operation needs them) → `start()` → `nextQ()`/`submit()` loop → `finish()` → result.
 
 Module-level mutable state (`mode`, `range`, `tables`, `qs`, `idx`, `score`, `streak`, …) is shared by all functions; there is no framework.
 
@@ -25,7 +25,7 @@ Game rules to keep consistent:
 
 ## Persistence (localStorage)
 
-- `best_<mode>_<range>_<tables>`: per-configuration high score (see `bestKey()`), so records are not shared across difficulty settings.
+- `best_<mode>_<range>_<tables>`: per-configuration high score (see `bestKey()`), so records are not shared across difficulty settings. A `mix` with fewer than four operations appends `_<ops>` (e.g. `_+-÷`); the full mix keeps the original key.
 - `mq_stats`: aggregate stats and unlocked achievements. `recordGame()` is called from `finish()`, updates the stats, and returns newly unlocked achievements.
 - Achievements are declared in the `ACHS` array; each has an `ok(stats, ctx)` predicate, where `ctx` describes the game just played (`mode`, `score`, `range`, `tables`). Add new ones there only.
 - Changing these key formats would orphan existing saved records, so migrate rather than rename.

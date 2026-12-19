@@ -82,6 +82,10 @@
   <!-- SETUP -->
   <div id="setup" class="hidden setup">
     <h1 id="setupTitle"></h1>
+    <div id="opsBox">
+      <h2>Działania:</h2>
+      <div class="chips" id="opsChips"></div>
+    </div>
     <div id="rangeBox">
       <h2>Do ilu liczymy?</h2>
       <div class="chips" id="rangeChips"></div>
@@ -128,7 +132,7 @@
 
 <script>
 const ROUNDS = 10;
-let gameMaxStreak = 0, mode, range = 100, tables = [], qs, idx, score, streak, typed, tries, locked, wrong;
+let gameMaxStreak = 0, mode, range = 100, tables = [], mixOps = ["+","-","×","÷"], qs, idx, score, streak, typed, tries, locked, wrong;
 
 const $ = id => document.getElementById(id);
 const rnd = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
@@ -136,7 +140,7 @@ const show = id => ["menu","setup","game","result","achs"].forEach(s => $(s).cla
 
 // Questions respect the chosen range (for + and -) and the chosen tables (for × and ÷).
 function makeQuestion(op) {
-  if (op === "mix") op = ["+","-","×","÷"][rnd(0,3)];
+  if (op === "mix") op = mixOps[rnd(0,mixOps.length-1)];  // only the operations enabled in setup
   let a, b, ans;
   if (op === "+") { a = rnd(1,range-1); b = rnd(1,range-a); ans = a+b; }
   else if (op === "-") { a = rnd(2,range); b = rnd(1,a-1); ans = a-b; }
@@ -161,6 +165,11 @@ function start() {
 
 const NAMES = {"+":"➕ Dodawanie","-":"➖ Odejmowanie","×":"✖️ Mnożenie","÷":"➗ Dzielenie","mix":"🎲 Niespodzianka"};
 const RANGES = [10,20,30,50,100];
+const OPS = [["+","+ dodawanie"],["-","− odejmowanie"],["×","× mnożenie"],["÷","÷ dzielenie"]];
+// Which operations the current game uses (mix: only the enabled ones).
+const usedOps = () => mode === "mix" ? mixOps : [mode];
+const usesRange = () => usedOps().some(o => o === "+" || o === "-");
+const usesTables = () => usedOps().some(o => o === "×" || o === "÷");
 
 function chip(box, label, on, fn) {
   const b = document.createElement("button");
@@ -169,7 +178,17 @@ function chip(box, label, on, fn) {
 }
 
 function renderSetup() {
-  $("rangeChips").innerHTML = ""; $("tableChips").innerHTML = "";
+  $("rangeChips").innerHTML = ""; $("tableChips").innerHTML = ""; $("opsChips").innerHTML = "";
+  OPS.forEach(([o, label]) => chip("opsChips", label, mixOps.includes(o), () => {
+    if (!mixOps.includes(o)) mixOps = OPS.map(x => x[0]).filter(x => x === o || mixOps.includes(x));
+    else if (mixOps.length > 1) mixOps = mixOps.filter(x => x !== o);  // keep at least one operation
+    renderSetup();
+  }));
+  $("opsBox").classList.toggle("hidden", mode !== "mix");
+  $("rangeBox").classList.toggle("hidden", !usesRange());
+  $("tableBox").classList.toggle("hidden", !usesTables());
+  const mul = usedOps().includes("×"), div = usedOps().includes("÷");
+  $("tableTitle").textContent = mul && div ? "Tabliczka (mnożenie i dzielenie):" : div ? "Dzielenie przez:" : "Mnożenie przez:";
   RANGES.forEach(r => chip("rangeChips", r, r === range, () => { range = r; renderSetup(); }));
   const all = tables.length === 10;
   chip("tableChips", "wszystkie", all, () => { tables = [1,2,3,4,5,6,7,8,9,10]; renderSetup(); });
@@ -188,9 +207,6 @@ function renderSetup() {
 function openSetup(op) {
   mode = op;
   $("setupTitle").textContent = NAMES[op];
-  $("rangeBox").classList.toggle("hidden", op === "×" || op === "÷");
-  $("tableBox").classList.toggle("hidden", op === "+" || op === "-");
-  $("tableTitle").textContent = op === "÷" ? "Dzielenie przez:" : op === "mix" ? "Tabliczka (mnożenie i dzielenie):" : "Mnożenie przez:";
   if (!tables.length) tables = [1,2,3,4,5,6,7,8,9,10];
   show("setup"); renderSetup();
 }
@@ -265,8 +281,10 @@ function finish() {
 }
 
 function bestKey() {
-  const r = mode === "×" || mode === "÷" ? "" : range, t = mode === "+" || mode === "-" ? "" : [...tables].sort((x,y)=>x-y).join(",");
-  return `best_${mode}_${r}_${t}`;
+  const r = usesRange() ? range : "", t = usesTables() ? [...tables].sort((x,y)=>x-y).join(",") : "";
+  // mix with all four operations keeps the original key; a reduced mix gets its own record
+  const o = mode === "mix" && mixOps.length < 4 ? "_" + mixOps.join("") : "";
+  return `best_${mode}_${r}_${t}${o}`;
 }
 function updateBest() {
   $("best").textContent = "Twój rekord: " + (localStorage.getItem(bestKey()) || "–");
