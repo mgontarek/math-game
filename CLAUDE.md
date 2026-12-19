@@ -20,7 +20,7 @@ Flow: menu → `openSetup(op)` (choose range for `+`/`-`, times tables for `×`;
 Module-level mutable state (`mode`, `range`, `tables`, `qs`, `idx`, `score`, `streak`, …) is shared by all functions; there is no framework.
 
 Game rules to keep consistent:
-- Questions stay within 0–100. `+`: sum ≤ `range`; `-`: both operands ≤ `range`; `×`: one factor from the selected `tables`, the other 0–10, shown in random order.
+- Questions stay within 0–100 and never contain a 0, neither as an operand nor as the answer. `+`: operands ≥ 1, sum ≤ `range`; `-`: first operand ≤ `range`, result ≥ 1; `×`: one factor from the selected `tables` (1–10), the other 1–10, shown in random order.
 - A round is `ROUNDS` (10) questions; the first-try correct answer is worth 10 points, second try 5. After two misses the answer is shown and the question goes to the `wrong` list. Max score is therefore `ROUNDS * 10`, which the perfect-game achievements compare against.
 
 ## Persistence (localStorage)

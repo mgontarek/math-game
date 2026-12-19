@@ -2,7 +2,7 @@
 
 A simple math game for kids that runs in a web browser. The game is in Polish.
 
-Practise adding, subtracting and multiplying with numbers from 0 to 100.
+Practise adding, subtracting and multiplying with numbers up to 100 (no zeros).
 
 ## How to play
 
