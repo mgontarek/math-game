@@ -21,6 +21,7 @@
   .menu button.add{background:#2ec4b6;box-shadow:0 5px 0 #1b8e83}
   .menu button.sub{background:#4895ef;box-shadow:0 5px 0 #2f6db5}
   .menu button.mul{background:#b75cff;box-shadow:0 5px 0 #8038c0}
+  .menu button.div{background:#f4a261;box-shadow:0 5px 0 #b86d2f}
   .menu button.mix{background:#ff6b6b;box-shadow:0 5px 0 #c24444}
   .chips { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin:8px 0 16px; }
   .chips button { padding:10px 16px; font-size:1.2rem; font-weight:bold; background:#eef0fb; color:var(--ink);
@@ -73,6 +74,7 @@
     <button class="add" data-op="+">➕ Dodawanie</button>
     <button class="sub" data-op="-">➖ Odejmowanie</button>
     <button class="mul" data-op="×">✖️ Mnożenie</button>
+    <button class="div" data-op="÷">➗ Dzielenie</button>
     <button class="mix" data-op="mix">🎲 Niespodzianka (mix)</button>
     <button class="trophy" id="achBtn"></button>
   </div>
@@ -85,7 +87,7 @@
       <div class="chips" id="rangeChips"></div>
     </div>
     <div id="tableBox">
-      <h2>Mnożenie przez:</h2>
+      <h2 id="tableTitle">Mnożenie przez:</h2>
       <div class="chips" id="tableChips"></div>
     </div>
     <p class="sub" id="best"></p>
@@ -132,13 +134,15 @@ const $ = id => document.getElementById(id);
 const rnd = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
 const show = id => ["menu","setup","game","result","achs"].forEach(s => $(s).classList.toggle("hidden", s !== id));
 
-// Questions respect the chosen range (for + and -) and the chosen tables (for ×).
+// Questions respect the chosen range (for + and -) and the chosen tables (for × and ÷).
 function makeQuestion(op) {
-  if (op === "mix") op = ["+","-","×"][rnd(0,2)];
+  if (op === "mix") op = ["+","-","×","÷"][rnd(0,3)];
   let a, b, ans;
   if (op === "+") { a = rnd(1,range-1); b = rnd(1,range-a); ans = a+b; }
   else if (op === "-") { a = rnd(2,range); b = rnd(1,a-1); ans = a-b; }
-  else {
+  else if (op === "÷") {  // whole-number division, no remainder: (b*c) ÷ b = c, divisor b from the chosen tables
+    b = tables[rnd(0,tables.length-1)]; ans = rnd(1,10); a = b*ans;
+  } else {
     a = tables[rnd(0,tables.length-1)]; b = rnd(1,10);
     ans = a*b;
   }
@@ -155,7 +159,7 @@ function start() {
   show("game"); nextQ();
 }
 
-const NAMES = {"+":"➕ Dodawanie","-":"➖ Odejmowanie","×":"✖️ Mnożenie","mix":"🎲 Niespodzianka"};
+const NAMES = {"+":"➕ Dodawanie","-":"➖ Odejmowanie","×":"✖️ Mnożenie","÷":"➗ Dzielenie","mix":"🎲 Niespodzianka"};
 const RANGES = [10,20,30,50,100];
 
 function chip(box, label, on, fn) {
@@ -184,8 +188,9 @@ function renderSetup() {
 function openSetup(op) {
   mode = op;
   $("setupTitle").textContent = NAMES[op];
-  $("rangeBox").classList.toggle("hidden", op === "×");
+  $("rangeBox").classList.toggle("hidden", op === "×" || op === "÷");
   $("tableBox").classList.toggle("hidden", op === "+" || op === "-");
+  $("tableTitle").textContent = op === "÷" ? "Dzielenie przez:" : op === "mix" ? "Tabliczka (mnożenie i dzielenie):" : "Mnożenie przez:";
   if (!tables.length) tables = [1,2,3,4,5,6,7,8,9,10];
   show("setup"); renderSetup();
 }
@@ -260,7 +265,7 @@ function finish() {
 }
 
 function bestKey() {
-  const r = mode === "×" ? "" : range, t = mode === "+" || mode === "-" ? "" : [...tables].sort((x,y)=>x-y).join(",");
+  const r = mode === "×" || mode === "÷" ? "" : range, t = mode === "+" || mode === "-" ? "" : [...tables].sort((x,y)=>x-y).join(",");
   return `best_${mode}_${r}_${t}`;
 }
 function updateBest() {
@@ -270,7 +275,7 @@ function updateBest() {
 // ---------- Achievements (saved in localStorage) ----------
 const STATS_KEY = "mq_stats";
 const loadStats = () => Object.assign(
-  { games:0, correct:0, bestStreak:0, modes:{}, perfects:{}, dayStreak:0, lastDay:"", unlocked:{} },
+  { games:0, correct:0, bestStreak:0, modes:{}, modeGames:{}, modeCorrect:{}, perfects:{}, dayStreak:0, lastDay:"", unlocked:{} },
   JSON.parse(localStorage.getItem(STATS_KEY) || "{}"));
 const today = () => new Date().toLocaleDateString("sv");
 
@@ -286,10 +291,15 @@ const ACHS = [
   { id:"perfect",ic:"🏆", name:"Perfekcyjnie!",       desc:"Zdobądź 100 punktów w jednej grze.",   ok:(st,c)=>c&&c.score===100 },
   { id:"pAdd",   ic:"🟢", name:"Król dodawania",      desc:"Perfekcyjna gra w dodawaniu.",         ok:(st)=>st.perfects["+"] },
   { id:"pSub",   ic:"🔵", name:"Król odejmowania",    desc:"Perfekcyjna gra w odejmowaniu.",       ok:(st)=>st.perfects["-"] },
+  { id:"pDiv",   ic:"🟠", name:"Król dzielenia",      desc:"Perfekcyjna gra w dzieleniu.",         ok:(st)=>st.perfects["÷"] },
+  { id:"dGames", ic:"🍰", name:"Sprawiedliwy podział", desc:"Ukończ 5 gier w dzieleniu.",           ok:(st)=>(st.modeGames["÷"]||0)>=5 },
+  { id:"dC50",   ic:"🍕", name:"Pizza dla wszystkich", desc:"Odpowiedz poprawnie na 50 pytań w dzieleniu.", ok:(st)=>(st.modeCorrect["÷"]||0)>=50 },
+  { id:"dAll",   ic:"🧮", name:"Mistrz dzielenia",    desc:"Perfekcyjna gra w dzieleniu ze wszystkimi tabliczkami (1–10).", ok:(st,c)=>c&&c.score===100&&c.mode==="÷"&&c.tables.length===10 },
+  { id:"pair",   ic:"🤝", name:"Para idealna",        desc:"Perfekcyjna gra w mnożeniu i perfekcyjna gra w dzieleniu.", ok:(st)=>st.perfects["×"]&&st.perfects["÷"] },
   { id:"pMul",   ic:"🟣", name:"Król mnożenia",       desc:"Perfekcyjna gra w mnożeniu.",          ok:(st)=>st.perfects["×"] },
   { id:"big",    ic:"🏔️", name:"Do stu!",             desc:"Perfekcyjna gra w dodawaniu lub odejmowaniu do 100.", ok:(st,c)=>c&&c.score===100&&c.range===100&&(c.mode==="+"||c.mode==="-") },
-  { id:"table",  ic:"✖️", name:"Mistrz tabliczki",    desc:"Perfekcyjna gra z jedną tabliczką mnożenia.", ok:(st,c)=>c&&c.score===100&&c.mode==="×"&&c.tables.length===1 },
-  { id:"all",    ic:"🌈", name:"Wszechstronny",       desc:"Zagraj we wszystkie 4 rodzaje gry.",   ok:(st)=>["+","-","×","mix"].every(m=>st.modes[m]) },
+  { id:"table",  ic:"✖️", name:"Mistrz tabliczki",    desc:"Perfekcyjna gra z jedną tabliczką (mnożenie lub dzielenie).", ok:(st,c)=>c&&c.score===100&&(c.mode==="×"||c.mode==="÷")&&c.tables.length===1 },
+  { id:"all",    ic:"🌈", name:"Wszechstronny",       desc:"Zagraj we wszystkie 5 rodzajów gry.",   ok:(st)=>["+","-","×","÷","mix"].every(m=>st.modes[m]) },
   { id:"d3",     ic:"📅", name:"Codzienny trening",   desc:"Graj 3 dni z rzędu.",                  ok:(st)=>st.dayStreak>=3 },
   { id:"d7",     ic:"🗓️", name:"Tydzień z matematyką",desc:"Graj 7 dni z rzędu.",                  ok:(st)=>st.dayStreak>=7 },
 ];
@@ -300,6 +310,8 @@ function recordGame() {
   st.correct += ROUNDS - wrong.length;
   st.bestStreak = Math.max(st.bestStreak, gameMaxStreak);
   st.modes[mode] = true;
+  st.modeGames[mode] = (st.modeGames[mode] || 0) + 1;
+  st.modeCorrect[mode] = (st.modeCorrect[mode] || 0) + ROUNDS - wrong.length;
   if (score === ROUNDS * 10) st.perfects[mode] = true;
   if (st.lastDay !== t) {
     const gap = st.lastDay ? Math.round((new Date(t) - new Date(st.lastDay)) / 864e5) : 99;
